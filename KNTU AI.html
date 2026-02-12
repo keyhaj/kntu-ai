@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KNTU AI - Advanced Research Assistant</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Highlight.js for Code Syntax -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .message-content pre {
+            background: #1e293b;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+        
+        .message-content code {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .message-content p {
+            margin-bottom: 0.75rem;
+        }
+        
+        .message-content ul, .message-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .typing-indicator span {
+            animation: blink 1.4s infinite both;
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background-color: #3b82f6;
+            border-radius: 50%;
+            margin: 0 2px;
+        }
+        
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes blink {
+            0%, 80%, 100% { opacity: 0; }
+            40% { opacity: 1; }
+        }
+        
+        .file-preview {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-700 px-6 py-4 flex items-center justify-between shadow-lg z-20">
+        <div class="flex items-center gap-4">
+            <!-- KNTU Logo - Replace src with actual logo URL -->
+            <div class="relative w-12 h-12 flex-shrink-0 bg-white rounded-lg p-1 shadow-md">
+                <img src="https://upload.wikimedia.org/wikipedia/en/thumb/6/6e/Kntu-logo.svg/1200px-Kntu-logo.svg.png" 
+                     alt="KNTU Logo" 
+                     class="w-full h-full object-contain"
+                     onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>'">
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">KNTU AI</h1>
+                <p class="text-xs text-slate-400">K. N. Toosi University of Technology</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <button onclick="clearChat()" class="px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                Clear Chat
+            </button>
+            <button onclick="toggleSettings()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Settings
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 overflow-y-auto scrollbar-hide bg-gradient-to-b from-slate-900 to-slate-800 relative" id="chatContainer">
+        <div class="max-w-4xl mx-auto px-4 py-8 space-y-6" id="messagesList">
+            
+            <!-- Welcome Message -->
+            <div class="flex gap-4 items-start">
+                <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0 shadow-lg">
+                    <span class="text-lg">🎓</span>
+                </div>
+                <div class="flex-1 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-white">KNTU AI</span>
+                        <span class="text-xs text-slate-500">System</span>
+                    </div>
+                    <div class="message-content text-slate-300 leading-relaxed bg-slate-800/50 p-4 rounded-2xl rounded-tl-none border border-slate-700">
+                        <p class="mb-3">Welcome to <strong>KNTU AI</strong>, the intelligent research assistant for K. N. Toosi University of Technology.</p>
+                        <p class="mb-3">I can help you with:</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-400">
+                            <li>Academic research and analysis</li>
+                            <li>Document processing (PDF, Word, Images)</li>
+                            <li>Code review and programming assistance</li>
+                            <li>Data analysis and visualization guidance</li>
+                            <li>Multimedia content analysis</li>
+                        </ul>
+                        <p class="mt-3 text-sm text-slate-500">Configure your API key in Settings to begin. You can attach files using the paperclip icon below.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="bg-slate-900 border-t border-slate-700 p-4 z-20">
+        <div class="max-w-4xl mx-auto space-y-3">
+            
+            <!-- File Preview Area -->
+            <div id="filePreviewArea" class="hidden flex flex-wrap gap-2 mb-2"></div>
+            
+            <div class="flex gap-3 items-end bg-slate-800 p-2 rounded-2xl border border-slate-700 shadow-xl">
+                <!-- File Upload Button -->
+                <button onclick="document.getElementById('fileInput').click()" 
+                        class="p-3 text-slate-400 hover:text-blue-400 hover:bg-slate-700 rounded-xl transition-all tooltip-trigger"
+                        title="Attach File">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                    </svg>
+                </button>
+                <input type="file" id="fileInput" class="hidden" multiple onchange="handleFileSelect(event)" 
+                       accept=".pdf,.txt,.json,.js,.py,.html,.css,.cpp,.c,.java,.md,.doc,.docx,image/*,video/*,audio/*">
+                
+                <!-- Text Input -->
+                <textarea id="userInput" 
+                          rows="1"
+                          class="flex-1 bg-transparent text-white placeholder-slate-500 resize-none outline-none py-3 px-2 max-h-32"
+                          placeholder="Message KNTU AI..."
+                          onkeydown="handleKeyDown(event)"
+                          oninput="autoResize(this)"></textarea>
+                
+                <!-- Send Button -->
+                <button onclick="sendMessage()" 
+                        id="sendButton"
+                        class="p-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all shadow-lg hover:shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="text-center">
+                <p class="text-xs text-slate-600">KNTU AI may produce inaccurate information. Verify critical academic information.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full shadow-2xl transform transition-all">
+            <div class="p-6 border-b border-slate-700 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-white">Settings</h2>
+                <button onclick="toggleSettings()" class="text-slate-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <!-- API Key -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">API Key</label>
+                    <input type="password" 
+                           id="apiKeyInput" 
+                           class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
+                           placeholder="Enter your API key...">
+                    <p class="text-xs text-slate-500 mt-1">Stored locally in your browser.</p>
+                </div>
+
+                <!-- Model Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">AI Model</label>
+                    <select id="modelSelect" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                        <option value="gemini-3-flash-preview">KNTU AI Flash (Fast)</option>
+                        <option value="gemini-2.0-flash-exp">KNTU AI Flash 2.0 (Experimental)</option>
+                        <option value="gemini-1.5-flash">Standard Flash</option>
+                        <option value="gemini-1.5-pro">Advanced Pro</option>
+                    </select>
+                </div>
+
+                <!-- Temperature -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Creativity (Temperature)</label>
+                    <div class="flex items-center gap-3">
+                        <input type="range" 
+                               id="temperatureSlider" 
+                               min="0" 
+                               max="2" 
+                               step="0.1" 
+                               value="0.7"
+                               class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+                               oninput="document.getElementById('tempValue').textContent = this.value">
+                        <span id="tempValue" class="text-sm text-slate-300 w-8 text-right">0.7</span>
+                    </div>
+                </div>
+
+                <!-- File Settings Info -->
+                <div class="bg-slate-700/50 p-3 rounded-lg border border-slate-600">
+                    <h3 class="text-sm font-medium text-white mb-1">File Support</h3>
+                    <p class="text-xs text-slate-400">PDF, Images, Video, Audio, Code files (max 20MB each)</p>
+                </div>
+            </div>
+            
+            <div class="p-6 border-t border-slate-700 flex gap-3">
+                <button onclick="saveSettings()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium transition-colors">Save Settings</button>
+                <button onclick="toggleSettings()" class="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let settings = {
+            apiKey: localStorage.getItem('kntu_api_key') || '',
+            model: localStorage.getItem('kntu_model') || 'gemini-3-flash-preview',
+            temperature: parseFloat(localStorage.getItem('kntu_temperature')) || 0.7
+        };
+
+        let chatHistory = [];
+        let attachedFiles = [];
+        let isGenerating = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('apiKeyInput').value = settings.apiKey;
+            document.getElementById('modelSelect').value = settings.model;
+            document.getElementById('temperatureSlider').value = settings.temperature;
+            document.getElementById('tempValue').textContent = settings.temperature;
+            
+            // Load chat history if exists
+            const savedChat = localStorage.getItem('kntu_chat_history');
+            if (savedChat) {
+                const parsed = JSON.parse(savedChat);
+                parsed.forEach(msg => addMessageToUI(msg.role, msg.content, msg.files || []));
+            }
+        });
+
+        // Settings Functions
+        function toggleSettings() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function saveSettings() {
+            settings.apiKey = document.getElementById('apiKeyInput').value.trim();
+            settings.model = document.getElementById('modelSelect').value;
+            settings.temperature = parseFloat(document.getElementById('temperatureSlider').value);
+            
+            localStorage.setItem('kntu_api_key', settings.apiKey);
+            localStorage.setItem('kntu_model', settings.model);
+            localStorage.setItem('kntu_temperature', settings.temperature);
+            
+            toggleSettings();
+            showNotification('Settings saved successfully');
+        }
+
+        // File Handling
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            const maxSize = 20 * 1024 * 1024; // 20MB
+            
+            files.forEach(file => {
+                if (file.size > maxSize) {
+                    showNotification(`File ${file.name} exceeds 20MB limit`, 'error');
+                    return;
+                }
+                
+                const fileObj = {
+                    id: Date.now() + Math.random(),
+                    file: file,
+                    type: file.type,
+                    name: file.name
+                };
+                
+                attachedFiles.push(fileObj);
+                renderFilePreview(fileObj);
+            });
+            
+            event.target.value = '';
+        }
+
+        function renderFilePreview(fileObj) {
+            const container = document.getElementById('filePreviewArea');
+            container.classList.remove('hidden');
+            
+            const div = document.createElement('div');
+            div.id = `file-${fileObj.id}`;
+            div.className = 'file-preview flex items-center gap-2 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 max-w-xs';
+            
+            let icon = '📄';
+            if (fileObj.type.startsWith('image/')) icon = '🖼️';
+            else if (fileObj.type.startsWith('video/')) icon = '🎥';
+            else if (fileObj.type.startsWith('audio/')) icon = '🎵';
+            else if (fileObj.type.includes('pdf')) icon = '📑';
+            else if (fileObj.type.includes('javascript') || fileObj.type.includes('python') || fileObj.name.match(/\.(js|py|html|css|cpp|c|java)$/)) icon = '💻';
+            
+            div.innerHTML = `
+                <span class="text-xl">${icon}</span>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs text-white truncate">${fileObj.name}</p>
+                    <p class="text-[10px] text-slate-500">${(fileObj.file.size / 1024).toFixed(1)} KB</p>
+                </div>
+                <button onclick="removeFile('${fileObj.id}')" class="text-slate-500 hover:text-red-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            `;
+            
+            container.appendChild(div);
+        }
+
+        function removeFile(fileId) {
+            attachedFiles = attachedFiles.filter(f => f.id != fileId);
+            document.getElementById(`file-${fileId}`).remove();
+            if (attachedFiles.length === 0) {
+                document.getElementById('filePreviewArea').classList.add('hidden');
+            }
+        }
+
+        // Chat Functions
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 128) + 'px';
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            
+            if (!text && attachedFiles.length === 0) return;
+            if (!settings.apiKey) {
+                showNotification('Please configure your API Key in Settings', 'error');
+                toggleSettings();
+                return;
+            }
+            
+            if (isGenerating) return;
+            
+            // Add user message
+            const userContent = text || (attachedFiles.length > 0 ? ' ' : '');
+            addMessageToUI('user', userContent, attachedFiles);
+            
+            // Clear input
+            input.value = '';
+            input.style.height = 'auto';
+            
+            // Clear file previews
+            document.getElementById('filePreviewArea').innerHTML = '';
+            document.getElementById('filePreviewArea').classList.add('hidden');
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            isGenerating = true;
+            updateSendButton();
+            
+            try {
+                const response = await callAPI(text, attachedFiles);
+                removeTypingIndicator();
+                addMessageToUI('model', response);
+            } catch (error) {
+                removeTypingIndicator();
+                addMessageToUI('error', `Error: ${error.message}`);
+                showNotification(error.message, 'error');
+            } finally {
+                isGenerating = false;
+                updateSendButton();
+                attachedFiles = []; // Clear after sending
+                saveChatHistory();
+            }
+        }
+
+        async function callAPI(text, files) {
+            const parts = [];
+            
+            // Add text if present
+            if (text) {
+                parts.push({ text: text });
+            }
+            
+            // Process files
+            for (const fileObj of files) {
+                const base64Data = await readFileAsBase64(fileObj.file);
+                parts.push({
+                    inline_data: {
+                        mime_type: fileObj.type || 'application/octet-stream',
+                        data: base64Data
+                    }
+                });
+            }
+            
+            // Construct API URL
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:generateContent?key=${settings.apiKey}`;
+            
+            const requestBody = {
+                contents: [{
+                    role: "user",
+                    parts: parts
+                }],
+                generationConfig: {
+                    temperature: settings.temperature,
+                    maxOutputTokens: 8192,
+                    topP: 0.8,
+                    topK: 40
+                }
+            };
+            
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestBody)
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                if (response.status === 404) {
+                    throw new Error('Model not found. Please check your model selection.');
+                } else if (response.status === 401 || response.status === 403) {
+                    throw new Error('Invalid API Key. Please check your credentials.');
+                } else if (response.status === 503) {
+                    throw new Error('AI Service temporarily unavailable. Please try again later.');
+                } else {
+                    throw new Error(errorData.error?.message || 'Unknown error occurred');
+                }
+            }
+            
+            const data = await response.json();
+            
+            if (!data.candidates || data.candidates.length === 0) {
+                throw new Error('No response generated. Please try again.');
+            }
+            
+            return data.candidates[0].content.parts[0].text;
+        }
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64 = reader.result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function addMessageToUI(role, content, files = []) {
+            const container = document.getElementById('messagesList');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex gap-4 items-start message-group';
+            
+            const isUser = role === 'user';
+            const isError = role === 'error';
+            
+            let avatar = isUser ? '👤' : (isError ? '⚠️' : '🎓');
+            let bgClass = isUser ? 'bg-blue-600/20 border-blue-500/30' : (isError ? 'bg-red-600/20 border-red-500/30' : 'bg-slate-800/50 border-slate-700');
+            let name = isUser ? 'You' : (isError ? 'System' : 'KNTU AI');
+            
+            // Render file attachments if any
+            let filesHtml = '';
+            if (files && files.length > 0) {
+                filesHtml = '<div class="flex flex-wrap gap-2 mb-3">';
+                files.forEach(file => {
+                    let icon = '📄';
+                    if (file.type.startsWith('image/')) icon = '🖼️';
+                    else if (file.type.startsWith('video/')) icon = '🎥';
+                    else if (file.type.startsWith('audio/')) icon = '🎵';
+                    else if (file.name.endsWith('.pdf')) icon = '📑';
+                    else if (file.name.match(/\.(js|py|html|css|cpp|c|java)$/)) icon = '💻';
+                    
+                    filesHtml += `
+                        <div class="flex items-center gap-1 bg-slate-900/50 px-2 py-1 rounded text-xs text-slate-300 border border-slate-700">
+                            <span>${icon}</span>
+                            <span class="truncate max-w-[150px]">${file.name}</span>
+                        </div>
+                    `;
+                });
+                filesHtml += '</div>';
+            }
+            
+            // Convert markdown to HTML
+            let contentHtml;
+            if (isError) {
+                contentHtml = `<p class="text-red-300">${content}</p>`;
+            } else if (!isUser) {
+                contentHtml = marked.parse(content);
+            } else {
+                contentHtml = `<p>${escapeHtml(content)}</p>`;
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="w-10 h-10 rounded-full ${isUser ? 'bg-blue-600' : (isError ? 'bg-red-600' : 'bg-blue-600')} flex items-center justify-center flex-shrink-0 shadow-lg">
+                    <span class="text-lg">${avatar}</span>
+                </div>
+                <div class="flex-1 space-y-2 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-white">${name}</span>
+                        <span class="text-xs text-slate-500">${new Date().toLocaleTimeString()}</span>
+                    </div>
+                    <div class="message-content text-slate-300 leading-relaxed ${bgClass} p-4 rounded-2xl rounded-tl-none border">
+                        ${filesHtml}
+                        ${contentHtml}
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(messageDiv);
+            scrollToBottom();
+            
+            // Apply syntax highlighting
+            if (!isUser && !isError) {
+                messageDiv.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightBlock(block);
+                });
+            }
+            
+            // Update history
+            chatHistory.push({ role, content, files, timestamp: new Date().toISOString() });
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('messagesList');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typingIndicator';
+            typingDiv.className = 'flex gap-4 items-start';
+            typingDiv.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0 shadow-lg">
+                    <span class="text-lg">🎓</span>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="font-semibold text-white">KNTU AI</span>
+                        <span class="text-xs text-slate-500">Thinking...</span>
+                    </div>
+                    <div class="bg-slate-800/50 border border-slate-700 p-4 rounded-2xl rounded-tl-none inline-flex items-center gap-1">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function updateSendButton() {
+            const btn = document.getElementById('sendButton');
+            btn.disabled = isGenerating;
+            btn.style.opacity = isGenerating ? '0.5' : '1';
+        }
+
+        function clearChat() {
+            if (confirm('Are you sure you want to clear the conversation history?')) {
+                document.getElementById('messagesList').innerHTML = '';
+                chatHistory = [];
+                localStorage.removeItem('kntu_chat_history');
+                
+                // Add welcome message back
+                addMessageToUI('model', `Welcome back to **KNTU AI**. How can I assist you today?`);
+            }
+        }
+
+        function saveChatHistory() {
+            localStorage.setItem('kntu_chat_history', JSON.stringify(chatHistory));
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        function showNotification(message, type = 'success') {
+            const div = document.createElement('div');
+            div.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-xl z-50 transform transition-all duration-300 translate-y-0 ${type === 'error' ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'}`;
+            div.textContent = message;
+            document.body.appendChild(div);
+            
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transform = 'translateY(-20px)';
+                setTimeout(() => div.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
